@@ -1,7 +1,6 @@
+import os
 import numpy as np
 import matplotlib.pyplot as plt
-import math as math
-import random as rand
 import pandas as pd
 
 def menu_loader():
@@ -38,7 +37,7 @@ def filename_validator(csv):
             Returns:
                 Bool: A True or False value confirming the file is a CSV
     """
-    return csv.endswith('.csv') # this function currently only handles basic validation but was made a function to allow to increasingly complex and robust CSV validation
+    return csv.endswith('.csv') and os.path.isfile(csv)
 
 def load_data(filename):
     """Loads and cleans data from a csv file
@@ -227,24 +226,34 @@ def plot_grid_data(datasets, labels, export):
     graph, axis = plt.subplots(1, 2, figsize = (15,10))
     ax_demand = axis[0]   
     ax_price = axis[1]   
-    bar_width = 0.8 / len(datasets)
+
+    # Split each dataset by year so multi-year files are not averaged together
+    series = []
+    for dataset, label in zip(datasets, labels):
+        for year, year_data in dataset.groupby(dataset["Date"].dt.year):
+            series.append((f"{label} {year}", year_data))
+    if len(series) == 0:
+        print("No rows to graph.")
+        plt.close(graph)
+        return
+    bar_width = 0.8 / len(series)
 
     # Grouping each dataset and formatting the way they are plotted based on if they were filtered
-    for i, dataset in enumerate(datasets):
+    for i, (label, dataset) in enumerate(series):
         # Graph will only compare average daily demand and monthly average price for simplicity
         demand_daily = dataset.groupby(dataset["Date"].dt.dayofyear)["Alberta_Power_Demand"].mean()
         price_monthly = dataset.groupby(dataset["Date"].dt.month)["Price"].mean()
 
-        if "(Filtered)" in labels[i]:
+        if "(Filtered)" in label:
             line_style = "--"
         else:
             line_style = "-"
 
         ax_demand.plot(demand_daily.index, demand_daily.values,
-                       linestyle=line_style, marker=".", label=labels[i])
-        column_positioning = (i - (len(datasets) - 1) / 2) * bar_width
+                       linestyle=line_style, marker=".", label=label)
+        column_positioning = (i - (len(series) - 1) / 2) * bar_width
         ax_price.bar(price_monthly.index + column_positioning, price_monthly.values,
-                     width=bar_width, label=labels[i])
+                     width=bar_width, label=label)
 
     # Formatting the two subplots
     ax_demand.set_title("Average daily Alberta demand")
@@ -283,22 +292,21 @@ def export_csv(dataset, label):
         file_name (string): The name of the file that the dataset was exported to
     """
     file_name = label.replace(" ", "_").replace("(", "").replace(")", "") + ".csv"
-    f = open(file_name, "w")
     header = list(dataset.columns)
-    f.write(",".join(header) + "\n")
 
-        # Changes all the data inside to dataframe to strings formatted accordingly and exports the CSV
+    # Changes all the data inside to dataframe to strings formatted accordingly and exports the CSV
     rows_written = 0
-    for row in dataset.itertuples(index=False):
-        values = []
-        for value in row:
-            if isinstance(value, pd.Timestamp):
-                values.append(value.strftime("%Y-%m-%d"))
-            elif isinstance(value, float):
-                values.append(f"{value:.2f}")                  
-            else:
-                values.append(str(value))
-        f.write(",".join(values) + "\n")
-        rows_written += 1
-    f.close()
+    with open(file_name, "w") as f:
+        f.write(",".join(header) + "\n")
+        for row in dataset.itertuples(index=False):
+            values = []
+            for value in row:
+                if isinstance(value, pd.Timestamp):
+                    values.append(value.strftime("%Y-%m-%d"))
+                elif isinstance(value, float):
+                    values.append(f"{value:.2f}")
+                else:
+                    values.append(str(value))
+            f.write(",".join(values) + "\n")
+            rows_written += 1
     return rows_written, file_name

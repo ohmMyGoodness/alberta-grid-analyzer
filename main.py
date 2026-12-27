@@ -1,7 +1,4 @@
-import numpy as np
-import matplotlib.pyplot as plt
 import analyzer_functions as a_fun
-import pandas as pd
  
 
 def main():
@@ -16,13 +13,18 @@ def main():
             # This branch acts as the dataset loader/validator. 
             loading_datasets = True
             while loading_datasets:
-                imported_csv = str(input("Please input the exact name of the CSV file you would like to import (must be in the same folder as this notebook):").strip())
+                imported_csv = str(input("Please input the exact name of the CSV file you would like to import (must be in the same folder as this program):").strip())
                 validation = a_fun.filename_validator(imported_csv)
                 if imported_csv == "":
                     print("Please try a non-empty file name.")
                 elif validation:
-                    clean_dataset = a_fun.load_data(imported_csv)
+                    try:
+                        clean_dataset = a_fun.load_data(imported_csv)
+                    except (ValueError, AttributeError):
+                        print("That file is not in the AESO Historical Pool Price format. Please try again.")
+                        continue
                     working_datasets.append(clean_dataset)
+                    filtered_datasets = []  # old filter results don't include the new dataset
                     print('Dataset successfully loaded!')
                     second_dataset = str(input("Would you like to load another data set? (Y/N)\n").lower().strip())
                     if second_dataset.lower() != "y":
@@ -63,7 +65,7 @@ def main():
                     print("Invalid Choice, please enter 1-4")
 
             while getting_bounds:
-                column = filter_columns[filter_choice]
+                column = filter_columns[filter_choice] # type: ignore
                 if column == "Date":
                     print("Enter dates as YYYY-MM-DD")
                 low_value = a_fun.get_bound("Lower bound (blank for none): ", column)
@@ -74,12 +76,12 @@ def main():
                     print("Please enter at least one bound.")
                 else:
                     # Swap the bounds if they were entered in the wrong order
-                    if low_value is not None and high_value is not None and (high_value < low_value):
+                    if low_value is not None and high_value is not None and (high_value < low_value): # type: ignore
                         low_value, high_value = high_value, low_value
                         print("Bounds were out of order, so they were swapped.")
 
                     filtered_datasets = a_fun.data_filter(low_value, high_value, column, working_datasets)
-             
+                    getting_bounds = False
 
         elif user_input == 4:  # Calculate metrics
             # check dataset is loaded before graphing
@@ -123,7 +125,7 @@ def main():
 
             # This calls the dataset selector function and then uses the exporter function to save the data
             export_datasets, export_labels = a_fun.dataset_selector(working_datasets, filtered_datasets, "export")
-            for i, dataset in enumerate(export_datasets):
+            for i, dataset in enumerate(export_datasets): # type: ignore
                 successful_output_rows, file_name = a_fun.export_csv(dataset, export_labels[i])
                 print(f"{export_labels[i]}: {successful_output_rows} rows saved as {file_name}")
 
@@ -147,7 +149,8 @@ def main():
             print("Thank you for your time. Program now closing")
             analyzer_loop = False
 
-main()
+if __name__ == "__main__":
+    main()
 
     
     
