@@ -22,7 +22,7 @@ def main():
                     try:
                         clean_dataset = a_fun.load_data(imported_csv)
                     except (ValueError, AttributeError):
-                        print("File not found, or not a .csv file. Please check the name and try again.")
+                        print("That file is not in the AESO Historical Pool Price format. Please try again.")
                         continue
                     working_datasets.append(clean_dataset)
                     filtered_datasets = []  # old filter results don't include the new dataset
@@ -32,7 +32,7 @@ def main():
                         loading_datasets = False
                         continue
                 else:
-                    print("Dataset filename invalid. Please try again.")
+                    print("File not found, or not a .csv file. Please check the name and try again.")
 
         elif user_input == 2: # Read dataset
             if len(working_datasets) >= 1:
