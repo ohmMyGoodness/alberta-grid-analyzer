@@ -1,0 +1,19 @@
+
+# AESO data files (download your own, see README)
+datasets/
+*.csv
+ 
+# Exported data, analyses and graphs
+exports/
+ 
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+ 
+# Editor and system files
+.vscode/
+.DS_Store
+Thumbs.db
+ 

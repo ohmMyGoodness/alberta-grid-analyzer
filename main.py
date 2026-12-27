@@ -1,4 +1,5 @@
 import analyzer_functions as a_fun
+import os
  
 
 def main():
@@ -13,15 +14,15 @@ def main():
             # This branch acts as the dataset loader/validator. 
             loading_datasets = True
             while loading_datasets:
-                imported_csv = str(input("Please input the exact name of the CSV file you would like to import (must be in the same folder as this program):").strip())
+                imported_csv = str(input("Please input the exact name of the CSV file you would like to import (must be in the same folder as this program, or press Enter to return to the menu): ").strip())
                 validation = a_fun.filename_validator(imported_csv)
                 if imported_csv == "":
-                    print("Please try a non-empty file name.")
+                    loading_datasets = False
                 elif validation:
                     try:
                         clean_dataset = a_fun.load_data(imported_csv)
                     except (ValueError, AttributeError):
-                        print("That file is not in the AESO Historical Pool Price format. Please try again.")
+                        print("File not found, or not a .csv file. Please check the name and try again.")
                         continue
                     working_datasets.append(clean_dataset)
                     filtered_datasets = []  # old filter results don't include the new dataset
@@ -150,6 +151,7 @@ def main():
             analyzer_loop = False
 
 if __name__ == "__main__":
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
     main()
 
     
